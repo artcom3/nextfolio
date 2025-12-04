@@ -10,8 +10,8 @@ services:
       - .env
     depends_on:
       - db
-    networks:
-      - dokploy-network
+    # networks:
+    #   - dokploy-network
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.<unique-name>.rule=Host(`nextfolio.creamax.dev`)"
@@ -29,9 +29,9 @@ services:
     ports:
       - '5432:5432'
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-    networks:
-      - dokploy-network
+      - postgres_data:/var/lib/postgresql
+    # networks:
+    #   - dokploy-network
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.<unique-name>.rule=Host(`your-domain.com`)"
@@ -42,6 +42,6 @@ services:
 volumes:
   postgres_data:
 
-networks:
-  dokploy-network:
-    external: true
+# networks:
+#   dokploy-network:
+#     external: true
