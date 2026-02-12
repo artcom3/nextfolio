@@ -23,12 +23,12 @@ export default function HomePage() {
 
   const testimonials = [
     {
-      text: "NextFolio transformed how I showcase my projects. The AI content assistant helped me write better descriptions, and the analytics show me exactly who's viewing my work.",
+      text: "DyFolio transformed how I showcase my projects. The AI content assistant helped me write better descriptions, and the analytics show me exactly who's viewing my work.",
       name: "Sarah Chen",
       role: "Full-stack Developer",
     },
     {
-      text: "As a designer, I needed something that would make my work stand out. NextFolio's templates are gorgeous and the customization options are endless.",
+      text: "As a designer, I needed something that would make my work stand out. DyFolio's templates are gorgeous and the customization options are endless.",
       name: "Marcus Rodriguez",
       role: "UI/UX Designer",
     },
@@ -80,7 +80,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <Image src="/nextfolio-logo.png" alt="NextFolio" width={160} height={42} className="h-10 w-auto" />
+              <Image src="/nextfolio-logo.png" alt="DyFolio" width={160} height={42} className="h-10 w-auto" />
             </div>
             <div className="hidden md:flex items-center justify-center flex-1 max-w-md mx-8">
               <div className="flex items-center space-x-8">
@@ -207,7 +207,7 @@ export default function HomePage() {
               </div>
             </div>
             <div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-8">NextFolio changes everything</h2>
+              <h2 className="text-3xl font-bold text-gray-900 mb-8">DyFolio changes everything</h2>
               <div className="space-y-4">
                 <div className="flex items-center space-x-3 text-gray-600">
                   <CheckCircle className="w-5 h-5 text-[#5D5FEC]" />
@@ -506,7 +506,7 @@ export default function HomePage() {
                   </li>
                   <li className="flex items-center">
                     <CheckCircle className="w-5 h-5 text-green-500 mr-3" />
-                    <span>NextFolio subdomain</span>
+                    <span>DyFolio subdomain</span>
                   </li>
                   <li className="flex items-center">
                     <CheckCircle className="w-5 h-5 text-green-500 mr-3" />

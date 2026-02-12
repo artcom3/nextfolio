@@ -18,8 +18,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <a href="#">
-                <Image src="/nextfolio-logo-ico.png" alt="NextFolio" width={32} height={32} />
-                <div className="text-2xl font-bold">NextFolio</div>
+                <Image src="/nextfolio-logo-ico.png" alt="DyFolio" width={32} height={32} />
+                <div className="text-2xl font-bold">DyFolio</div>
               </a>
             </SidebarMenuButton>
           </SidebarMenuItem>

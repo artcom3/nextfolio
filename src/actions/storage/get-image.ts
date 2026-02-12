@@ -1,7 +1,9 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import prisma from "@/lib/prisma";
+import { access } from "fs/promises";
+import path from "path";
+import { constants } from "fs";
 
 interface GetImageResult {
   success: boolean;
@@ -10,10 +12,10 @@ interface GetImageResult {
 }
 
 /**
- * Get a signed URL for an image (useful for private buckets)
+ * Get a signed URL for an image (for local storage, just returns the URL)
  * @param filePath - The file path in storage
- * @param bucket - The storage bucket name (default: 'images')
- * @param expiresIn - Expiration time in seconds (default: 3600 = 1 hour)
+ * @param bucket - The storage bucket name (not used for local storage)
+ * @param expiresIn - Expiration time in seconds (not used for local storage)
  */
 export async function getSignedImageUrl(
   filePath: string,
@@ -21,23 +23,14 @@ export async function getSignedImageUrl(
   expiresIn: number = 3600
 ): Promise<GetImageResult> {
   try {
-    const supabase = await createClient();
-
-    const { data, error } = await supabase.storage
-      .from(bucket)
-      .createSignedUrl(filePath, expiresIn);
-
-    if (error) {
-      console.error('Get signed URL error:', error);
-      return {
-        success: false,
-        error: error.message
-      };
-    }
+    // For local storage, we just return the public URL
+    const publicUrl = filePath.startsWith('/uploads/') 
+      ? filePath 
+      : `/uploads/${filePath}`;
 
     return {
       success: true,
-      url: data.signedUrl
+      url: publicUrl
     };
 
   } catch (error) {
@@ -52,22 +45,20 @@ export async function getSignedImageUrl(
 /**
  * Get public URL for an image
  * @param filePath - The file path in storage
- * @param bucket - The storage bucket name (default: 'images')
+ * @param bucket - The storage bucket name (not used for local storage)
  */
 export async function getPublicImageUrl(
   filePath: string,
   bucket: string = "images"
 ): Promise<GetImageResult> {
   try {
-    const supabase = await createClient();
-
-    const { data } = supabase.storage
-      .from(bucket)
-      .getPublicUrl(filePath);
+    const publicUrl = filePath.startsWith('/uploads/') 
+      ? filePath 
+      : `/uploads/${filePath}`;
 
     return {
       success: true,
-      url: data.publicUrl
+      url: publicUrl
     };
 
   } catch (error) {
@@ -133,31 +124,23 @@ export async function getProjectImages(projectId: number) {
 }
 
 /**
- * Check if a file exists in storage
- * @param filePath - The file path in storage
- * @param bucket - The storage bucket name (default: 'images')
+ * Check if a file exists in local storage
+ * @param filePath - The file path (e.g., /uploads/profiles/image.jpg)
+ * @param bucket - The storage bucket name (not used for local storage)
  */
 export async function checkImageExists(
   filePath: string,
   bucket: string = "images"
 ): Promise<boolean> {
   try {
-    const supabase = await createClient();
+    const fullPath = filePath.startsWith('/uploads/')
+      ? path.join(process.cwd(), 'public', filePath)
+      : path.join(process.cwd(), 'public', 'uploads', filePath);
 
-    const { data, error } = await supabase.storage
-      .from(bucket)
-      .list(filePath.split('/').slice(0, -1).join('/'), {
-        search: filePath.split('/').pop()
-      });
-
-    if (error) {
-      return false;
-    }
-
-    return data && data.length > 0;
+    await access(fullPath, constants.F_OK);
+    return true;
 
   } catch (error) {
-    console.error('Check image exists error:', error);
     return false;
   }
 }

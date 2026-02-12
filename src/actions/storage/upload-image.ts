@@ -1,9 +1,10 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
+import { writeFile, mkdir } from "fs/promises";
+import path from "path";
 
 interface UploadImageResult {
   success: boolean;
@@ -12,54 +13,48 @@ interface UploadImageResult {
 }
 
 /**
- * Upload an image to Supabase Storage
+ * Upload an image to the local public folder
  * @param file - The file to upload
- * @param bucket - The storage bucket name (default: 'images')
- * @param folder - Optional folder path within the bucket
+ * @param folder - Optional folder path within public/uploads
  * @param fileName - Optional custom file name (will generate unique name if not provided)
  */
 export async function uploadImage(
   file: File,
-  bucket: string = "images",
+  bucket: string = "images", // Keep for backwards compatibility, but not used
   folder?: string,
   fileName?: string
 ): Promise<UploadImageResult> {
   try {
-    const supabase = await createClient();
-
     // Generate unique filename if not provided
     const timestamp = Date.now();
     const randomId = Math.random().toString(36).substring(2, 15);
     const fileExtension = file.name.split('.').pop();
     const finalFileName = fileName || `${timestamp}_${randomId}.${fileExtension}`;
     
-    // Create the full path
-    const filePath = folder ? `${folder}/${finalFileName}` : finalFileName;
+    // Create the upload directory path
+    const uploadDir = folder 
+      ? path.join(process.cwd(), 'public', 'uploads', folder)
+      : path.join(process.cwd(), 'public', 'uploads');
+    
+    // Ensure the directory exists
+    await mkdir(uploadDir, { recursive: true });
+    
+    // Full file path
+    const filePath = path.join(uploadDir, finalFileName);
+    
+    // Convert File to Buffer and write
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    await writeFile(filePath, buffer);
 
-    // Upload file to Supabase Storage
-    const { error } = await supabase.storage
-      .from(bucket)
-      .upload(filePath, file, {
-        cacheControl: '3600',
-        upsert: false
-      });
-
-    if (error) {
-      console.error('Upload error:', error);
-      return {
-        success: false,
-        error: error.message
-      };
-    }
-
-    // Get public URL
-    const { data: urlData } = supabase.storage
-      .from(bucket)
-      .getPublicUrl(filePath);
+    // Generate the public URL (relative to public folder)
+    const publicUrl = folder 
+      ? `/uploads/${folder}/${finalFileName}`
+      : `/uploads/${finalFileName}`;
 
     return {
       success: true,
-      url: urlData.publicUrl
+      url: publicUrl
     };
 
   } catch (error) {
@@ -116,12 +111,12 @@ export async function uploadProfileImage(
       }
     });
 
-    // Delete old image if it exists and is from our storage
-    if (currentProfile?.profilePicture && currentProfile.profilePicture.includes('supabase')) {
+    // Delete old image if it exists and is a local file
+    if (currentProfile?.profilePicture && currentProfile.profilePicture.startsWith('/uploads/')) {
       try {
-        const supabase = await createClient();
-        const oldPath = currentProfile.profilePicture.split('/').slice(-2).join('/');
-        await supabase.storage.from('images').remove([oldPath]);
+        const { unlink } = await import('fs/promises');
+        const oldPath = path.join(process.cwd(), 'public', currentProfile.profilePicture);
+        await unlink(oldPath);
       } catch (deleteError) {
         console.warn('Could not delete old profile image:', deleteError);
       }

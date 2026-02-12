@@ -16,8 +16,8 @@ interface UpdateImageResult {
  * Update/replace an image in storage
  * @param oldUrl - The URL of the image to replace
  * @param newFile - The new file to upload
- * @param bucket - The storage bucket name (default: 'images')
- * @param folder - Optional folder path within the bucket
+ * @param bucket - The storage bucket name (not used for local storage)
+ * @param folder - Optional folder path within uploads
  */
 export async function updateImage(
   oldUrl: string,
@@ -33,8 +33,8 @@ export async function updateImage(
       return uploadResult;
     }
 
-    // Delete old image if it's from our storage
-    if (oldUrl.includes('supabase')) {
+    // Delete old image if it's a local file
+    if (oldUrl.startsWith('/uploads/')) {
       const deleteResult = await deleteImage(oldUrl, bucket);
       if (!deleteResult.success) {
         console.warn('Could not delete old image:', deleteResult.error);
@@ -101,8 +101,8 @@ export async function updateProfileImage(
       }
     });
 
-    // Delete old image if it exists and is from our storage
-    if (profile?.profilePicture && profile.profilePicture.includes('supabase')) {
+    // Delete old image if it exists and is a local file
+    if (profile?.profilePicture && profile.profilePicture.startsWith('/uploads/')) {
       try {
         await deleteImage(profile.profilePicture);
       } catch (deleteError) {
@@ -179,8 +179,8 @@ export async function updateProjectImage(
       }
     });
 
-    // Delete old image if it's from our storage
-    if (currentImage.url.includes('supabase')) {
+    // Delete old image if it's a local file
+    if (currentImage.url.startsWith('/uploads/')) {
       try {
         await deleteImage(currentImage.url);
       } catch (deleteError) {

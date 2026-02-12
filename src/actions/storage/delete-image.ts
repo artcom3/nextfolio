@@ -1,9 +1,10 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
+import { unlink } from "fs/promises";
+import path from "path";
 
 interface DeleteImageResult {
   success: boolean;
@@ -11,43 +12,27 @@ interface DeleteImageResult {
 }
 
 /**
- * Delete an image from Supabase Storage
- * @param url - The public URL of the image to delete
- * @param bucket - The storage bucket name (default: 'images')
+ * Delete an image from local storage
+ * @param url - The public URL of the image to delete (e.g., /uploads/profiles/image.jpg)
  */
 export async function deleteImage(
   url: string,
-  bucket: string = "images"
+  bucket: string = "images" // Keep for backwards compatibility, but not used
 ): Promise<DeleteImageResult> {
   try {
-    const supabase = await createClient();
-
-    // Extract file path from URL
-    // URL format: https://[project].supabase.co/storage/v1/object/public/[bucket]/[path]
-    const urlParts = url.split('/');
-    const bucketIndex = urlParts.findIndex(part => part === bucket);
-    
-    if (bucketIndex === -1 || bucketIndex === urlParts.length - 1) {
+    // Check if it's a local file
+    if (!url.startsWith('/uploads/')) {
       return {
         success: false,
-        error: 'Invalid image URL format'
+        error: 'Not a local image URL'
       };
     }
 
-    const filePath = urlParts.slice(bucketIndex + 1).join('/');
+    // Construct the full file path
+    const filePath = path.join(process.cwd(), 'public', url);
 
-    // Delete file from storage
-    const { error } = await supabase.storage
-      .from(bucket)
-      .remove([filePath]);
-
-    if (error) {
-      console.error('Delete error:', error);
-      return {
-        success: false,
-        error: error.message
-      };
-    }
+    // Delete the file
+    await unlink(filePath);
 
     return {
       success: true
@@ -90,8 +75,8 @@ export async function deleteProfileImage(userId: string): Promise<DeleteImageRes
       };
     }
 
-    // Delete image from storage if it's from our Supabase storage
-    if (profile.profilePicture.includes('supabase')) {
+    // Delete image from storage if it's a local file
+    if (profile.profilePicture.startsWith('/uploads/')) {
       const deleteResult = await deleteImage(profile.profilePicture);
       if (!deleteResult.success) {
         console.warn('Could not delete image from storage:', deleteResult.error);
@@ -158,11 +143,13 @@ export async function deleteProjectImage(imageId: number): Promise<DeleteImageRe
       };
     }
 
-    // Delete from storage
-    const deleteResult = await deleteImage(image.url);
-    if (!deleteResult.success) {
-      console.warn('Could not delete image from storage:', deleteResult.error);
-      // Continue with database deletion even if storage deletion fails
+    // Delete from storage if it's a local file
+    if (image.url.startsWith('/uploads/')) {
+      const deleteResult = await deleteImage(image.url);
+      if (!deleteResult.success) {
+        console.warn('Could not delete image from storage:', deleteResult.error);
+        // Continue with database deletion even if storage deletion fails
+      }
     }
 
     // Delete from database using Prisma
